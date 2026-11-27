@@ -8,10 +8,11 @@ nonisolated enum PaymentConfig {
     /// Your Stripe Payment Link, e.g. "https://buy.stripe.com/abc123".
     /// The app adds `client_reference_id` (the user's account id) and `prefilled_email`,
     /// which the webhook in `server/` uses to unlock the right account.
-    static let checkoutURL = ""
+    /// TEST MODE link (no real money). Swap for the live link before launch.
+    static let checkoutURL = "https://buy.stripe.com/test_9B6fZg5LX2oc5ELgiReQM00"
 
     /// Shown on the paywall, e.g. "€9.99 / month". Must match the price in Stripe.
-    static let priceText = ""
+    static let priceText = "$9.99 / month"
 
     /// App Store countries (3-letter codes) where the app may show a link to web checkout.
     /// As of late 2026 Apple charges no fee on such links only in the US storefront.
