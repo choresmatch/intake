@@ -41,3 +41,8 @@ create policy "own photos update" on storage.objects for update
   using (bucket_id = 'scan-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "own photos delete" on storage.objects for delete
   using (bucket_id = 'scan-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 4. Table access. Newer Supabase projects don't grant this automatically; RLS above still limits each user to their own rows.
+grant select, insert, update, delete on public.user_snapshots to authenticated;
+grant select on public.entitlements to authenticated;
+grant all on public.user_snapshots, public.entitlements to service_role;
