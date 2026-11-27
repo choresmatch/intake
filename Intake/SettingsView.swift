@@ -4,6 +4,10 @@ struct SettingsView: View {
     @Environment(AppStore.self) private var store
     @Environment(AuthManager.self) private var auth
     @Environment(SyncService.self) private var sync
+    @Environment(Entitlement.self) private var entitlement
+    @Environment(\.openURL) private var openURL
+    @State private var openingPortal = false
+    @State private var portalError: String?
     @Environment(\.dismiss) private var dismiss
     @State private var confirmErase = false
     @State private var confirmSignOut = false
@@ -38,12 +42,12 @@ struct SettingsView: View {
                 } header: {
                     Text("AI & privacy")
                 } footer: {
-                    Text("When on, scan photos, your goal, weight and height are sent through Rork's AI service and the Vercel AI Gateway to Google Gemini (Anthropic Claude or OpenAI as fallback) to analyse them and build plans. When off, nothing is sent and scans are paused. If you sign in, your data is also backed up privately to your Intake account.")
+                    Text("When on, scan photos, your goal, weight and height are sent through Intake's server and OpenRouter to Google Gemini (Anthropic Claude or OpenAI as fallback) to analyse them and build plans. When off, nothing is sent and scans are paused. If you sign in, your data is also backed up privately to your Intake account.")
                 }
 
                 Section {
                     Link("Google privacy policy", destination: URL(string: "https://policies.google.com/privacy")!)
-                    Link("Vercel privacy policy", destination: URL(string: "https://vercel.com/legal/privacy-policy")!)
+                    Link("OpenRouter privacy policy", destination: URL(string: "https://openrouter.ai/privacy")!)
                     Link("Anthropic privacy policy", destination: URL(string: "https://www.anthropic.com/legal/privacy")!)
                     Link("OpenAI privacy policy", destination: URL(string: "https://openai.com/policies/privacy-policy")!)
                 }
@@ -52,6 +56,23 @@ struct SettingsView: View {
                     Text(AIService.disclaimer)
                         .font(.footnote)
                         .foregroundStyle(Theme.muted)
+                }
+
+                if entitlement.isPaid {
+                    Section {
+                        Button(openingPortal ? "Opening…" : "Manage subscription") {
+                            openingPortal = true
+                            portalError = nil
+                            Task {
+                                if let url = try? await sync.billingPortalURL() { openURL(url) }
+                                else { portalError = "Couldn't open your subscription. Try again in a moment." }
+                                openingPortal = false
+                            }
+                        }
+                        .disabled(openingPortal)
+                    } footer: {
+                        Text(portalError ?? "Cancel or update your card on our secure Stripe page. You keep access until the end of the paid month.")
+                    }
                 }
 
                 Section {

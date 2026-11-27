@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Keeps the on-device store and the user's cloud copy (Supabase, behind Rork sign-in) in step.
+/// Keeps the on-device store and the user's cloud copy (your Supabase project) in step.
 /// The device copy is always written first; the cloud follows when signed in and online.
 @Observable
 final class SyncService {
@@ -23,8 +23,8 @@ final class SyncService {
     @ObservationIgnored private var pushAgain = false
 
     private let bucket = "scan-photos"
-    private var baseURL: String { Config.EXPO_PUBLIC_SUPABASE_URL }
-    private var anonKey: String { Config.EXPO_PUBLIC_SUPABASE_ANON_KEY }
+    private var baseURL: String { AppConfig.supabaseURL }
+    private var anonKey: String { AppConfig.supabaseAnonKey }
 
     init(store: AppStore, auth: AuthManager) {
         self.store = store
@@ -95,6 +95,9 @@ final class SyncService {
             }
             _ = try await self.send("rest/v1/user_snapshots?user_id=eq.\(userID)", method: "DELETE",
                                     expect: [200, 204])
+            // Removes the sign-in account itself (App Store rule 5.1.1(v)).
+            _ = try await self.send("functions/v1/delete-account", method: "POST", body: Data("{}".utf8),
+                                    headers: ["Content-Type": "application/json"], expect: [200, 204])
         }
         guard ok else { return false }
         UserDefaults.standard.removeObject(forKey: uploadedKey(userID))
@@ -196,6 +199,14 @@ final class SyncService {
     }
 
     private struct AccessRow: Decodable { let active: Bool }
+
+    /// A Stripe page where the user can cancel or change their subscription.
+    func billingPortalURL() async throws -> URL? {
+        struct Reply: Decodable { let url: String }
+        let data = try await send("functions/v1/billing-portal", method: "POST", body: Data("{}".utf8),
+                                  headers: ["Content-Type": "application/json"], expect: [200])
+        return URL(string: try JSONDecoder().decode(Reply.self, from: data).url)
+    }
 
     private func fetchRemote() async throws -> StoreSnapshot? {
         let data = try await send("rest/v1/user_snapshots?select=data", expect: [200])

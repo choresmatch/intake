@@ -20,7 +20,7 @@ nonisolated enum AIError: LocalizedError {
     }
 }
 
-/// Talks to the Rork AI proxy (Vercel AI Gateway). Primary model is Gemini Flash; Claude Sonnet and GPT-5 mini are fallbacks.
+/// Talks to your Supabase "ai" function, which calls OpenRouter. Primary model is Gemini Flash; Claude Sonnet and GPT-5 mini are fallbacks.
 nonisolated struct AIService: Sendable {
     static let models = ["google/gemini-3.8-flash", "anthropic/claude-sonnet-5.5", "openai/gpt-5-mini"]
 
@@ -443,10 +443,11 @@ nonisolated struct AIService: Sendable {
     }
 
     private static func complete(prompt: String, imageJPEG: Data?, maxTokens: Int, temperature: Double = 0.4) async throws -> String {
-        let (base, key) = await MainActor.run { (Config.EXPO_PUBLIC_TOOLKIT_URL, Config.EXPO_PUBLIC_RORK_TOOLKIT_SECRET_KEY) }
-        guard !base.isEmpty, !key.isEmpty, let url = URL(string: "\(base)/v2/vercel/v1/chat/completions") else {
+        // The AI key never ships in the app: requests go through your Supabase "ai" function.
+        guard AppConfig.isConfigured, let url = URL(string: "\(AppConfig.supabaseURL)/functions/v1/ai") else {
             throw AIError.notConfigured
         }
+        guard let key = await AIAuth.token() else { throw AIError.auth }
 
         var content: [[String: Any]] = [["type": "text", "text": prompt]]
         if let imageJPEG {
@@ -457,8 +458,7 @@ nonisolated struct AIService: Sendable {
             "messages": [["role": "user", "content": content]],
             "max_tokens": maxTokens,
             "temperature": temperature,
-            "response_format": ["type": "json_object"],
-            "providerOptions": ["gateway": ["models": models]]
+            "response_format": ["type": "json_object"]
         ]
 
         var request = URLRequest(url: url)
@@ -466,6 +466,7 @@ nonisolated struct AIService: Sendable {
         request.timeoutInterval = 120
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        request.setValue(AppConfig.supabaseAnonKey, forHTTPHeaderField: "apikey")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
         var lastError: Error = AIError.badResponse
@@ -523,4 +524,10 @@ nonisolated struct AIService: Sendable {
         }
         throw AIError.imageTooLarge
     }
+}
+
+/// Supplies the token the AI function needs (set at launch from AuthManager).
+enum AIAuth {
+    static var provider: (() async -> String?)?
+    static func token() async -> String? { await provider?() }
 }

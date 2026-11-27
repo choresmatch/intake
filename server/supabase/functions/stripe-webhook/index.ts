@@ -1,5 +1,5 @@
 // Supabase Edge Function: receives Stripe webhooks and unlocks / locks the account.
-// Deploy:  supabase functions deploy stripe-webhook --no-verify-jwt
+// Deploy with JWT verification OFF (Stripe calls it, not the app).
 // Secrets: supabase secrets set STRIPE_SECRET_KEY=sk_live_... STRIPE_WEBHOOK_SECRET=whsec_...
 // In Stripe -> Developers -> Webhooks, point to https://<project>.supabase.co/functions/v1/stripe-webhook
 // and send: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted

@@ -126,7 +126,7 @@ struct ConsentView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ConsentRow(icon: "camera", title: "What is sent", text: "The photo you take, plus your goal, weight and height if you enter them, and your scan results when building a plan.")
                     ConsentRow(icon: "sparkles", title: "Why", text: "To analyse your skin or body and create your meal plan.")
-                    ConsentRow(icon: "server.rack", title: "Who receives it", text: "Rork's AI service passes it through the Vercel AI Gateway to Google Gemini. If Gemini is unavailable, Anthropic Claude or OpenAI is used instead.")
+                    ConsentRow(icon: "server.rack", title: "Who receives it", text: "Intake's server passes it through OpenRouter to Google Gemini. If Gemini is unavailable, Anthropic Claude or OpenAI is used instead.")
                     ConsentRow(icon: "iphone", title: "What stays here", text: "Your photos, scans, plans and weight history are saved only on this iPhone.")
                 }
                 .padding(20)
@@ -135,7 +135,7 @@ struct ConsentView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     CardLabel("Privacy policies")
                     Link("Google (Gemini)", destination: URL(string: "https://policies.google.com/privacy")!)
-                    Link("Vercel", destination: URL(string: "https://vercel.com/legal/privacy-policy")!)
+                    Link("OpenRouter", destination: URL(string: "https://openrouter.ai/privacy")!)
                     Link("Anthropic", destination: URL(string: "https://www.anthropic.com/legal/privacy")!)
                     Link("OpenAI", destination: URL(string: "https://openai.com/policies/privacy-policy")!)
                 }

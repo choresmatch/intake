@@ -16,6 +16,7 @@ struct IntakeApp: App {
         _store = State(initialValue: store)
         _auth = State(initialValue: auth)
         _sync = State(initialValue: SyncService(store: store, auth: auth))
+        AIAuth.provider = { await auth.aiToken() }
         UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
     }
 
