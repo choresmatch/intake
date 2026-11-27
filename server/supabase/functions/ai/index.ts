@@ -1,7 +1,9 @@
 // Supabase Edge Function "ai": the app's only way to reach the AI model.
 // The AI key lives here as a secret, never in the app.
 // Secrets: AI_API_KEY = your OpenRouter key (required). Optional AI_BASE_URL (any OpenAI-compatible API).
-// Deploy with JWT verification ON (default): only signed-in or anonymous app sessions can call it.
+// Deploy with "Verify JWT" OFF: this code checks the caller's session itself (works with new ECC signing keys).
+import { createClient } from "npm:@supabase/supabase-js@2";
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const BASE = Deno.env.get("AI_BASE_URL") ?? "https://openrouter.ai/api/v1";
 const KEY = Deno.env.get("AI_API_KEY") ?? "";
 const MODELS = ["google/gemini-3.8-flash", "anthropic/claude-sonnet-5.5", "openai/gpt-5-mini"];
@@ -10,6 +12,9 @@ const MAX_BODY = 8 * 1024 * 1024; // ~6 MB image after base64
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
   if (!KEY) return new Response("AI not configured", { status: 500 });
+  const jwt = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
+  const { data: who, error: authError } = await admin.auth.getUser(jwt);
+  if (authError || !who.user) return new Response("unauthorized", { status: 401 });
   const raw = await req.text();
   if (raw.length > MAX_BODY) return new Response("too large", { status: 413 });
 

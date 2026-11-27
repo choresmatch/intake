@@ -29,9 +29,9 @@ Everything the app needs runs in one Supabase project:
 Deploy (dashboard → Edge Functions, or the CLI):
 
 ```
-supabase functions deploy ai
-supabase functions deploy delete-account
-supabase functions deploy billing-portal
+supabase functions deploy ai --no-verify-jwt
+supabase functions deploy delete-account --no-verify-jwt
+supabase functions deploy billing-portal --no-verify-jwt
 supabase functions deploy stripe-webhook --no-verify-jwt
 ```
 
