@@ -11,7 +11,8 @@ struct ContentView: View {
     private var reminderKey: String {
         let h = store.habits
         return [
-            "\(store.profile.onboarded)", "\(entitlement.isPaid)", "\(h.remindersOn)", h.disabled.sorted().joined(),
+            "\(store.profile.onboarded)", "\(entitlement.isPaid)", "\(h.remindersOn)",
+            "\(h.waterRemindersOn)", "\(store.waterGlasses())", "\(store.waterGoal)", h.disabled.sorted().joined(),
             h.times.sorted { $0.key < $1.key }.map { "\($0.key)\($0.value)" }.joined(),
             "\(store.latestScan?.date.timeIntervalSince1970 ?? 0)",
             "\(store.plan?.createdAt.timeIntervalSince1970 ?? 0)", "\(store.checkIns.count)",

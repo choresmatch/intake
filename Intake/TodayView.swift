@@ -43,6 +43,8 @@ struct TodayView: View {
                     .padding(.top, 6)
                     .padding(.bottom, 4)
 
+                    DayProgressLine()
+
                     if store.checkInDue && entitlement.isPaid {
                         weeklyCheckInCard
                     }
@@ -53,6 +55,8 @@ struct TodayView: View {
                         SkinCard { router.activeScan = .face }
                         BodyCard { router.activeScan = .body }
                     }
+
+                    WaterCard()
 
                     if store.profile.gender == .female || store.profile.tracksCycle {
                         PeriodCard()

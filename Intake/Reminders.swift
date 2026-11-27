@@ -25,11 +25,37 @@ enum Reminders {
         let pending = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
         center.removePendingNotificationRequests(withIdentifiers: pending)
 
-        guard store.profile.onboarded, store.habits.remindersOn, Entitlement.cachedPaid else { return }
         switch await center.notificationSettings().authorizationStatus {
         case .authorized, .provisional, .ephemeral: break
         default: return
         }
+
+        // Water: every 2 hours, 9:00-21:00, for the rest of today and tomorrow. Free for everyone.
+        // Rescheduled whenever a glass is logged, so today's reminders stop once the goal is reached.
+        if store.profile.onboarded, store.habits.waterRemindersOn {
+            let cal = Calendar.current
+            let goal = store.waterGoal
+            for offset in 0...1 {
+                guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: .now)) else { continue }
+                let had = offset == 0 ? store.waterGlasses() : 0
+                if had >= goal { continue }
+                for hour in stride(from: 9, through: 21, by: 2) {
+                    guard let fire = cal.date(byAdding: .hour, value: hour, to: day), fire > .now else { continue }
+                    let content = UNMutableNotificationContent()
+                    content.title = "Time for a glass of water"
+                    content.body = offset == 0
+                        ? "\(had) of \(goal) glasses so far today. Hydrated skin starts here."
+                        : "Aim for \(goal) glasses today. Hydrated skin starts here."
+                    content.sound = .default
+                    content.threadIdentifier = "water"
+                    let c = cal.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+                    try? await center.add(UNNotificationRequest(identifier: "\(prefix)water.\(offset).\(hour)", content: content,
+                                                                trigger: UNCalendarNotificationTrigger(dateMatching: c, repeats: false)))
+                }
+            }
+        }
+
+        guard store.profile.onboarded, store.habits.remindersOn, Entitlement.cachedPaid else { return }
 
         for ritual in RitualCatalog.all where store.isEnabled(ritual) && !ritual.trainingOnly && !ritual.periodOnly {
             let minutes = store.minutes(for: ritual)

@@ -183,10 +183,13 @@ nonisolated struct Habits: Codable, Hashable, Sendable {
     /// Custom reminder times, minutes after midnight, by ritual id.
     var times: [String: Int] = [:]
     var remindersOn: Bool = false
+    /// Day key -> glasses of water (250 ml) logged that day.
+    var water: [String: Int] = [:]
+    var waterRemindersOn: Bool = false
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case done, disabled, times, remindersOn }
+    enum CodingKeys: String, CodingKey { case done, disabled, times, remindersOn, water, waterRemindersOn }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -194,9 +197,11 @@ nonisolated struct Habits: Codable, Hashable, Sendable {
         disabled = (try? c.decodeIfPresent([String].self, forKey: .disabled)) ?? []
         times = (try? c.decodeIfPresent([String: Int].self, forKey: .times)) ?? [:]
         remindersOn = (try? c.decodeIfPresent(Bool.self, forKey: .remindersOn)) ?? false
+        water = (try? c.decodeIfPresent([String: Int].self, forKey: .water)) ?? [:]
+        waterRemindersOn = (try? c.decodeIfPresent(Bool.self, forKey: .waterRemindersOn)) ?? false
     }
 
-    var isEmpty: Bool { done.isEmpty && disabled.isEmpty && times.isEmpty }
+    var isEmpty: Bool { done.isEmpty && disabled.isEmpty && times.isEmpty && water.isEmpty }
 
     static func key(for date: Date) -> String {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: date)

@@ -246,6 +246,64 @@ final class AppStore {
         habits = h
     }
 
+    // MARK: Water
+
+    static let glassML = 250
+
+    /// Daily goal in glasses: about 35 ml per kg of body weight (8 glasses without a weight), 6-16.
+    var waterGoal: Int {
+        guard let kg = currentWeight else { return 8 }
+        return min(max(Int((kg * 35 / Double(Self.glassML)).rounded()), 6), 16)
+    }
+
+    func waterGlasses(on date: Date = .now) -> Int { habits.water[Habits.key(for: date)] ?? 0 }
+
+    func addWater(_ delta: Int, on date: Date = .now) {
+        let key = Habits.key(for: date)
+        var h = habits
+        let value = max(0, min(30, (h.water[key] ?? 0) + delta))
+        h.water[key] = value == 0 ? nil : value
+        if h.water.count > 120 {
+            for old in h.water.keys.sorted().prefix(h.water.count - 120) { h.water[old] = nil }
+        }
+        habits = h
+    }
+
+    // MARK: Day progress
+
+    struct ProgressPart: Identifiable {
+        let id: String
+        let label: String
+        let done: Int
+        let total: Int
+        var fraction: Double { total == 0 ? 0 : min(1, Double(done) / Double(total)) }
+    }
+
+    /// What counts toward today: water always; meals, essentials and workout once the plan is unlocked.
+    func dayParts(paid: Bool) -> [ProgressPart] {
+        var parts: [ProgressPart] = []
+        if paid, !todayMeals.isEmpty {
+            parts.append(.init(id: "meals", label: "Meals", done: todayMeals.filter(\.eaten).count, total: todayMeals.count))
+        }
+        if paid {
+            let core = coreRituals()
+            if !core.isEmpty {
+                parts.append(.init(id: "essentials", label: "Essentials", done: core.filter { isDone($0) }.count, total: core.count))
+            }
+        }
+        parts.append(.init(id: "water", label: "Water", done: waterGlasses(), total: waterGoal))
+        if paid, program?.session(on: .now) != nil {
+            parts.append(.init(id: "workout", label: "Workout", done: isWorkoutDone() ? 1 : 0, total: 1))
+        }
+        return parts
+    }
+
+    func dayProgress(paid: Bool) -> Double {
+        let parts = dayParts(paid: paid)
+        guard !parts.isEmpty else { return 0 }
+        return parts.map(\.fraction).reduce(0, +) / Double(parts.count)
+    }
+
     /// Share (0-1) of core rituals done on that day.
     func ritualProgress(on date: Date = .now) -> Double {
         let core = coreRituals(on: date)
