@@ -1,0 +1,23 @@
+# Manual backend check: anonymous sign-in + ai function. No secrets used (publishable key only).
+name: Backend check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Anonymous sign-in, then AI call
+        run: |
+          URL=https://tzlgtwooocrlxintehhv.supabase.co
+          KEY=sb_publishable_XpidvUkiPH0HcIfXtKMtqw_TnlLfzVx
+          echo "== settings"; curl -s "$URL/auth/v1/settings" -H "apikey: $KEY" | head -c 800; echo
+          echo "== anonymous signup"
+          R=$(curl -s -w '\n%{http_code}' -X POST "$URL/auth/v1/signup" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}')
+          echo "$R" | tail -1; echo "$R" | head -1 | head -c 300; echo
+          TOKEN=$(echo "$R" | head -1 | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))' 2>/dev/null)
+          echo "token length: ${#TOKEN}"
+          echo "== ai function"
+          curl -s -w '\nHTTP %{http_code}\n' -X POST "$URL/functions/v1/ai" -H "apikey: $KEY" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"model":"google/gemini-3.8-flash","max_tokens":20,"messages":[{"role":"user","content":"Reply with {\"ok\":true}"}]}' | head -c 800
+          echo "== functions exist?"
+          for f in delete-account billing-portal stripe-webhook; do printf "$f: "; curl -s -o /dev/null -w '%{http_code}\n' -X POST "$URL/functions/v1/$f" -H "apikey: $KEY"; done
