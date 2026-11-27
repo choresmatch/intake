@@ -297,7 +297,8 @@ class AuthManager {
         request.timeoutInterval = 30
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(AppConfig.supabaseAnonKey, forHTTPHeaderField: "apikey")
-        request.setValue("Bearer \(token ?? AppConfig.supabaseAnonKey)", forHTTPHeaderField: "Authorization")
+        // Publishable keys (sb_publishable_...) go only in "apikey"; send a Bearer token only for a real session.
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         return request
     }
 
