@@ -14,7 +14,7 @@ nonisolated enum AppConfig {
     static let authCallbackURL = "intake://auth-callback"
 
     /// Public pages (privacy policy, terms, support). Hosted from the repo's site/ folder.
-    static let websiteURL = "https://intakeplan.github.io/"
+    static let websiteURL = "https://choresmatch.github.io/intake/"
     static let privacyURL = URL(string: websiteURL + "privacy.html")!
     static let termsURL = URL(string: websiteURL + "terms.html")!
     static let supportURL = URL(string: websiteURL + "index.html#support")!

@@ -12,7 +12,7 @@ Everything to paste into App Store Connect → your app. Fields are in the order
 | Subtitle | **Eat for your skin and body** (26/30) |
 | Primary category | Health & Fitness |
 | Secondary category | Food & Drink |
-| Privacy Policy URL | https://intakeplan.github.io/privacy.html |
+| Privacy Policy URL | https://choresmatch.github.io/intake/privacy.html |
 | Content rights | Does not contain third-party content |
 
 ## 2. Pricing and Availability
@@ -54,8 +54,8 @@ Everything to paste into App Store Connect → your app. Fields are in the order
 >
 > Intake gives general nutrition and fitness guidance. It is not medical advice. Talk to a doctor before big changes to your diet or exercise.
 >
-> Terms: https://intakeplan.github.io/terms.html
-> Privacy: https://intakeplan.github.io/privacy.html
+> Terms: https://choresmatch.github.io/intake/terms.html
+> Privacy: https://choresmatch.github.io/intake/privacy.html
 
 **Keywords** (99/100)
 ```
@@ -64,8 +64,8 @@ meal plan,skin care,glow,diet,nutrition,face scan,body scan,workout,gym,period t
 
 | Field | Value |
 |---|---|
-| Support URL | https://intakeplan.github.io/ |
-| Marketing URL | https://intakeplan.github.io/ |
+| Support URL | https://choresmatch.github.io/intake/ |
+| Marketing URL | https://choresmatch.github.io/intake/ |
 | Version | 1.0.0 |
 | Copyright | 2026 Intake |
 
