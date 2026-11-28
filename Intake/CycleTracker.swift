@@ -36,6 +36,7 @@ nonisolated enum CyclePhase: String, Sendable {
 struct PeriodCard: View {
     @Environment(AppStore.self) private var store
     @State private var showEdit = false
+    @State private var showCalendar = false
     @State private var loggedTick = 0
 
     private var profile: Profile { store.profile }
@@ -61,6 +62,11 @@ struct PeriodCard: View {
                             }
                         }
                         Spacer(minLength: 0)
+                        Button { showCalendar = true } label: {
+                            IconTile(systemName: "calendar", size: 40, fill: Theme.surfaceSoft)
+                        }
+                        .buttonStyle(PressableStyle())
+                        .accessibilityLabel("Cycle calendar")
                         Button { showEdit = true } label: {
                             IconTile(systemName: "slider.horizontal.3", size: 40, fill: Theme.surfaceSoft)
                         }
@@ -97,6 +103,7 @@ struct PeriodCard: View {
             .card(radius: 30, tone: .petal)
         }
         .sheet(isPresented: $showEdit) { PeriodSheet() }
+        .sheet(isPresented: $showCalendar) { CycleCalendarView() }
         .sensoryFeedback(.success, trigger: loggedTick)
     }
 
@@ -174,5 +181,183 @@ struct PeriodSheet: View {
         list.append(cal.startOfDay(for: date))
         list.sort()
         return Array(list.suffix(12))
+    }
+}
+
+/// Month calendar: logged periods, predicted periods and likely ovulation days.
+struct CycleCalendarView: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: .now)) ?? .now
+    @State private var picked: Date?
+
+    private let cal = Calendar.current
+    private let periodColor = Color(hex: 0xE0627A)
+
+    private enum Mark { case logged, predicted, ovulation, none }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    header
+                    weekdayRow
+                    grid
+                    legend
+                    Text("Tap a day to log when a period started. Predictions are estimates from your logged cycles. Don't use them as birth control.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(20)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Theme.canvas.ignoresSafeArea())
+            .navigationTitle("Cycle calendar")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .confirmationDialog(dialogTitle, isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }),
+                                titleVisibility: .visible) {
+                if let day = picked {
+                    if isLoggedStart(day) {
+                        Button("Remove this period start", role: .destructive) { removeStart(day) }
+                    } else {
+                        Button("My period started this day") { logStart(day) }
+                    }
+                }
+                Button("Cancel", role: .cancel) { picked = nil }
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            Button { shift(-1) } label: { Image(systemName: "chevron.left").font(.headline) }
+                .frame(width: 44, height: 44)
+                .accessibilityLabel("Previous month")
+            Spacer()
+            Text(month.formatted(.dateTime.month(.wide).year()))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Theme.text)
+            Spacer()
+            Button { shift(1) } label: { Image(systemName: "chevron.right").font(.headline) }
+                .frame(width: 44, height: 44)
+                .accessibilityLabel("Next month")
+        }
+        .tint(Theme.text)
+    }
+
+    private var weekdayRow: some View {
+        let symbols = cal.veryShortWeekdaySymbols
+        let first = cal.firstWeekday - 1
+        let ordered = Array(symbols[first...] + symbols[..<first])
+        return HStack(spacing: 0) {
+            ForEach(Array(ordered.enumerated()), id: \.offset) { _, s in
+                Text(s).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private var grid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 6) {
+            ForEach(Array(days.enumerated()), id: \.offset) { _, day in
+                if let day { dayCell(day) } else { Color.clear.frame(height: 44) }
+            }
+        }
+    }
+
+    private func dayCell(_ day: Date) -> some View {
+        let mark = self.mark(for: day)
+        let isToday = cal.isDateInToday(day)
+        let future = day > .now
+        return Button { if !future { picked = day } } label: {
+            Text("\(cal.component(.day, from: day))")
+                .font(.subheadline.weight(isToday ? .bold : .regular))
+                .foregroundStyle(mark == .logged ? .white : Theme.text)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    switch mark {
+                    case .logged: Circle().fill(periodColor)
+                    case .predicted: Circle().strokeBorder(periodColor, style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+                    case .ovulation: Circle().fill(Color(hex: 0x8FC7F0).opacity(0.45))
+                    case .none: Color.clear
+                    }
+                }
+                .overlay(alignment: .bottom) {
+                    if isToday { Circle().fill(Theme.text).frame(width: 5, height: 5).offset(y: 2) }
+                }
+        }
+        .buttonStyle(PressableStyle())
+        .disabled(future)
+        .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
+    }
+
+    private var legend: some View {
+        HStack(spacing: 16) {
+            legendItem(Circle().fill(periodColor), "Period")
+            legendItem(Circle().strokeBorder(periodColor, style: StrokeStyle(lineWidth: 2, dash: [3, 2])), "Predicted")
+            legendItem(Circle().fill(Color(hex: 0x8FC7F0).opacity(0.45)), "Likely ovulation")
+        }
+        .font(.caption)
+        .foregroundStyle(Theme.muted)
+    }
+
+    private func legendItem(_ shape: some View, _ text: String) -> some View {
+        HStack(spacing: 6) { shape.frame(width: 14, height: 14); Text(text) }
+    }
+
+    // MARK: Data
+
+    /// Cells for the month, with nils before day 1 so weekdays line up.
+    private var days: [Date?] {
+        guard let range = cal.range(of: .day, in: .month, for: month) else { return [] }
+        let weekday = cal.component(.weekday, from: month)
+        let lead = (weekday - cal.firstWeekday + 7) % 7
+        return Array(repeating: nil, count: lead) + range.compactMap { cal.date(byAdding: .day, value: $0 - 1, to: month) }
+    }
+
+    private func mark(for day: Date) -> Mark {
+        let p = store.profile
+        let starts = (p.periodStarts ?? []).map { cal.startOfDay(for: $0) }
+        let d = cal.startOfDay(for: day)
+        for s in starts {
+            if let n = cal.dateComponents([.day], from: s, to: d).day, (0..<p.periodDays).contains(n) { return .logged }
+        }
+        // Predictions only from the last logged start onward.
+        guard let last = starts.max(), d >= last else { return .none }
+        switch p.cyclePhase(on: d) {
+        case .period?: return .predicted
+        case .ovulation?: return .ovulation
+        default: return .none
+        }
+    }
+
+    private func isLoggedStart(_ day: Date) -> Bool {
+        (store.profile.periodStarts ?? []).contains { cal.isDate($0, inSameDayAs: day) }
+    }
+
+    private var dialogTitle: String {
+        picked.map { $0.formatted(.dateTime.weekday(.wide).day().month(.wide)) } ?? ""
+    }
+
+    private func logStart(_ day: Date) {
+        var p = store.profile
+        p.periodStarts = PeriodSheet.adding(day, to: p.periodStarts)
+        store.profile = p
+        picked = nil
+    }
+
+    private func removeStart(_ day: Date) {
+        var p = store.profile
+        let rest = (p.periodStarts ?? []).filter { !cal.isDate($0, inSameDayAs: day) }
+        p.periodStarts = rest.isEmpty ? nil : rest
+        store.profile = p
+        picked = nil
+    }
+
+    private func shift(_ months: Int) {
+        if let m = cal.date(byAdding: .month, value: months, to: month) { withAnimation(Motion.quick) { month = m } }
     }
 }
