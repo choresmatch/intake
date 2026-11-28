@@ -128,6 +128,19 @@ struct PaywallSheet: View {
 
                 action
 
+                VStack(spacing: 6) {
+                    Text("Renews automatically every month\(PaymentConfig.priceText.isEmpty ? "" : " at \(PaymentConfig.priceText)") until you cancel. Cancel anytime in Profile → Manage subscription.")
+                    HStack(spacing: 16) {
+                        Link("Terms of Use", destination: AppConfig.termsURL)
+                        Link("Privacy Policy", destination: AppConfig.privacyURL)
+                    }
+                    .tint(Theme.greenDeep)
+                }
+                .font(.caption)
+                .foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+
                 if let note {
                     Text(note)
                         .font(.subheadline)

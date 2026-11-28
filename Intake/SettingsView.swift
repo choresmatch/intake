@@ -75,6 +75,13 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("About") {
+                    Link("Privacy Policy", destination: AppConfig.privacyURL)
+                    Link("Terms of Use", destination: AppConfig.termsURL)
+                    Link("Help & Support", destination: AppConfig.supportURL)
+                }
+                .tint(Theme.text)
+
                 Section {
                     Button("Erase all data", role: .destructive) { confirmErase = true }
                 } footer: {
