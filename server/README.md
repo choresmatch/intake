@@ -19,7 +19,7 @@ Everything the app needs runs in one Supabase project:
 ## 2. Sign-in (Authentication → Sign In / Providers)
 
 - **Anonymous sign-ins: ON** (lets a new user scan before creating an account).
-- **Apple: ON.** Add the app's bundle ID `com.valjetahoxha.intake` under *Client IDs*.
+- **Apple: ON.** Add the app's bundle ID `com.choresmatch.intake` under *Client IDs*.
   In Xcode the target needs the *Sign in with Apple* capability (already in `Intake.entitlements`).
 - **Google (optional):** add your Google OAuth client ID/secret.
 - URL Configuration → Redirect URLs: add `intake://auth-callback`.
